@@ -11,6 +11,21 @@ bun dev
 
 Open http://127.0.0.1:3000. Create canvases, draw, import/export Excalidraw files and images, rename, duplicate, and delete from the dashboard. Each canvas has a dedicated `/canvas/:id` URL. Excalidraw fonts are served locally.
 
+### Left-hand drawing shortcuts
+
+Keep the mouse in your right hand: Homescribble adds left-hand aliases for Excalidraw tools whose defaults sit on the right side of the keyboard. Default Excalidraw shortcuts still work.
+
+| Key | Tool | Default |
+| --- | --- | --- |
+| `W` | Ellipse | `O` |
+| `C` | Line | `L` |
+| `X` | Draw | `P` |
+| `Z` | Text | `T` |
+| `B` | Laser | `K` |
+| `` ` `` | Image | `9` |
+
+Already left-friendly defaults stay as they are (`V` select, `R` rectangle, `D` diamond, `A` arrow, `E` eraser, `F` frame, `H` hand, `Q` lock). Open the editor menu item **Left-hand shortcuts** for a reminder toast.
+
 ## Projects and search
 
 Create a project from the dashboard to group related canvases. Open it to view its drawings or create a canvas directly inside it. Use the **Project** selector on any canvas card to move it to a project or choose **No project**. Duplicates stay in the same project. Deleting a project keeps all its canvases.

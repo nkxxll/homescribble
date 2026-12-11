@@ -23,6 +23,7 @@
     "@types/bun": "latest",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "cypress": "^16.2.0"
+    "cypress": "^16.2.0",
+    "typescript": "5.8.3"
   }
 }
