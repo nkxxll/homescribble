@@ -5,6 +5,7 @@ import { api, drafts, discardDraft, openSession, type SaveSession } from './savi
 import { sceneFrom, type Canvas, type Summary, type Project } from './shared';
 import './index.css';
 import { CanvasPreview } from './CanvasPreview';
+import { LEFT_HAND_SHORTCUT_HELP, resolveLeftHandTool } from './left-hand-shortcuts';
 
 function go(path: string) { history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')); }
 function Brand() { return <span className="brand"><span className="brand-icon">h.</span> homescribble<span className="local-tag">LOCAL</span></span>; }
@@ -100,13 +101,31 @@ function Editor({ id }: { id: string }) {
     source.onerror = () => void session.receiveRemoteRevision();
     return () => { unsubscribe(); source.close(); };
   }, [id, session]);
+  useEffect(() => {
+    if (!session) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const api = excalidrawAPI.current;
+      if (!api) return;
+      const tool = resolveLeftHandTool(event, api.getAppState());
+      if (!tool) return;
+      event.preventDefault();
+      event.stopPropagation();
+      api.setActiveTool({ type: tool });
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [session]);
   if (!session) return <div className="loading"><button onClick={() => go('/')}>← All canvases</button><p role={error ? 'alert' : undefined}>{error || 'Opening your canvas…'}</p></div>;
   return <div className="editor-shell">
     <header className="editor-header"><button className="back-button" onClick={() => { void session.flush(); go('/'); }}>← <span>All canvases</span></button><span className="divider" /><input aria-label="Canvas title" maxLength={120} value={session.title} onChange={e => session.change(session.scene, e.target.value)} onBlur={() => { if (!session.title.trim()) session.change(session.scene, 'Untitled canvas'); }} /><span role="status" data-testid="save-status" className={`save-status status-${session.status.replace(' ', '-')}`}>{session.status === 'Saved' ? '✓ ' : '● '}{session.status}</span><span hidden data-testid="element-count">{session.scene.elements.filter(element => !element.isDeleted).length}</span></header>
     {(session.message || session.status === 'Conflict') && <div className="editor-notice" role="alert">{session.message || 'This canvas changed elsewhere. Your local draft is preserved.'} {session.conflict ? <button onClick={async () => { try { const c = await session.recoverCopy(); go(`/canvas/${c.id}`); } catch (e: any) { setError(e.message); } }}>Save draft as new canvas</button> : <button onClick={() => void session.flush()}>Retry now</button>}<button onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify({ type: 'excalidraw', version: 2, source: 'homescribble', ...session.scene })], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = `${session.title}.excalidraw`; a.click(); URL.revokeObjectURL(url); }}>Download draft</button></div>}
     {error && <div role="alert">{error}</div>}
     <div className="drawing-surface"><Excalidraw excalidrawAPI={api => { excalidrawAPI.current = api; }} initialData={initialData} onChange={(elements, state, files) => session.change(sceneFrom(elements, state, files))}>
-      <MainMenu><MainMenu.DefaultItems.LoadScene /><MainMenu.DefaultItems.SaveToActiveFile /><MainMenu.DefaultItems.Export /><MainMenu.DefaultItems.SaveAsImage /><MainMenu.DefaultItems.ClearCanvas /><MainMenu.DefaultItems.ToggleTheme /><MainMenu.DefaultItems.ChangeCanvasBackground /></MainMenu>
+      <MainMenu>
+        <MainMenu.DefaultItems.LoadScene /><MainMenu.DefaultItems.SaveToActiveFile /><MainMenu.DefaultItems.Export /><MainMenu.DefaultItems.SaveAsImage /><MainMenu.DefaultItems.ClearCanvas /><MainMenu.DefaultItems.ToggleTheme /><MainMenu.DefaultItems.ChangeCanvasBackground />
+        <MainMenu.Separator />
+        <MainMenu.Item onSelect={() => excalidrawAPI.current?.setToast({ message: LEFT_HAND_SHORTCUT_HELP.map(item => `${item.key} → ${item.tool} (was ${item.replaces})`).join(' · '), duration: 8000 })}>Left-hand shortcuts</MainMenu.Item>
+      </MainMenu>
     </Excalidraw></div>
   </div>;
 }
